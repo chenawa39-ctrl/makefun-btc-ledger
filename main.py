@@ -93,7 +93,9 @@ class Bot:
             exit_now = False
             if pos["forced"]:
                 exit_now = held >= FORCE_HOLD
-            elif close <= pos["peak"] * (1.0 - trail):
+            elif close <= pos["peak"] * (1.0 - (trail * 0.5 if pos["peak"] >= pos["entry_close"] * 1.03 else trail)):
+                # Once up 3%+, halve the trailing stop to lock in gains;
+                # score penalises drawdown, so protect a winning trade.
                 exit_now = True
             elif close <= pos["entry_close"] * (1.0 - hard):
                 exit_now = True
@@ -121,7 +123,10 @@ class Bot:
                 mom >= mom_thr
                 and spread >= spread_thr
                 and close > st.ema_fast > st.ema_slow
+                and close <= st.ema_fast * 1.02
             ):
+                # Extension guard: do not chase a close already >2%
+                # above the fast EMA; late entries eat the pullback.
                 pct = 40 if mom >= 2.0 * mom_thr else 30
                 self.position = {
                     "asset": asset,
